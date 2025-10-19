@@ -1,0 +1,53 @@
+{
+  "name": "craigslist-scraper-lambda",
+  "version": "1.0.0",
+  "description": "AWS Lambda function to scrape Craigslist for hot tub listings",
+  "main": "src/handler.js",
+  "scripts": {
+    "test": "node test-local.js",
+    "test:scraper": "node -e \"require('./test-local.js').testScraper()\"",
+    "test:get": "node -e \"require('./test-local.js').testGetEndpoint()\"",
+    "test:http": "node -e \"require('./test-local.js').testHttpHandler()\"",
+    "test:rate": "node -e \"require('./test-local.js').testRateLimit()\"",
+    "start": "serverless offline",
+    "deploy": "serverless deploy",
+    "deploy:dev": "serverless deploy --stage dev",
+    "deploy:prod": "serverless deploy --stage prod",
+    "invoke:local": "serverless invoke local --function scrapeHotTubs",
+    "invoke:remote": "serverless invoke --function scrapeHotTubs",
+    "logs": "serverless logs --function scrapeHotTubs --tail",
+    "remove": "serverless remove",
+    "install": "npm install",
+    "build": "echo 'No build step required for Node.js'",
+    "lint": "eslint . --ext .js",
+    "lint:fix": "eslint . --ext .js --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.450.0",
+    "@aws-sdk/lib-dynamodb": "^3.908.0",
+    "@aws-sdk/util-dynamodb": "^3.450.0",
+    "cheerio": "^1.0.0-rc.12",
+    "node-fetch": "^2.7.0"
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.46.1",
+    "@typescript-eslint/parser": "^8.46.1",
+    "eslint": "^9.38.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.4",
+    "prettier": "^3.6.2",
+    "serverless": "^3.38.0",
+    "serverless-offline": "^13.3.0"
+  },
+  "keywords": [
+    "aws",
+    "lambda",
+    "scraping",
+    "craigslist",
+    "serverless"
+  ],
+  "author": "",
+  "license": "MIT"
+}

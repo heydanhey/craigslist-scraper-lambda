@@ -1,0 +1,99 @@
+service: craigslist-scraper-lambda
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  stage: ${opt:stage, 'dev'}
+  region: ${opt:region, 'us-east-1'}
+  timeout: 300
+  memorySize: 512
+  environment:
+    NODE_ENV: ${self:provider.stage}
+    HOT_TUBS_TABLE: ${self:service}-${self:provider.stage}-hot-tubs
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - logs:CreateLogGroup
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+          Resource: '*'
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+            - dynamodb:GetItem
+            - dynamodb:Query
+            - dynamodb:Scan
+          Resource:
+            - 'arn:aws:dynamodb:${self:provider.region}:*:table/${self:service}-${self:provider.stage}-hot-tubs'
+
+functions:
+  scrapeHotTubs:
+    handler: src/handler.handler
+    name: ${self:service}-${self:provider.stage}-scrapeHotTubs
+    description: Scrape Craigslist for hot tub listings
+    events:
+      - schedule:
+          rate: rate(1 day)
+          description: Run hot tub scraper daily
+          enabled: true
+    environment:
+      FUNCTION_NAME: scrapeHotTubs
+
+  getHotTubs:
+    handler: src/handler.getHotTubs
+    name: ${self:service}-${self:provider.stage}-getHotTubs
+    description: Get active hot tub listings from DynamoDB
+    events:
+      - http:
+          path: /hot-tubs
+          method: get
+          cors: true
+          authorizer:
+            name: simpleAuthorizer
+            type: REQUEST
+            identitySource:
+              - method.request.header.User-Agent
+            resultTtlInSeconds: 300
+    environment:
+      FUNCTION_NAME: getHotTubs
+
+  simpleAuthorizer:
+    handler: src/handler.authorizer
+    name: ${self:service}-${self:provider.stage}-simpleAuthorizer
+    description: Simple authorizer for basic validation
+
+plugins:
+  - serverless-offline
+
+resources:
+  Resources:
+    HotTubsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:service}-${self:provider.stage}-hot-tubs
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+          - AttributeName: scrapedAt
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: ScrapedAtIndex
+            KeySchema:
+              - AttributeName: scrapedAt
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+        BillingMode: PAY_PER_REQUEST
+        TimeToLiveSpecification:
+          AttributeName: ttl
+          Enabled: true
+
+custom:
+  serverless-offline:
+    httpPort: 3000
+    host: 0.0.0.0
